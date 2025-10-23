@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lcu.mapper.UserMapper">
+
+    <select id="getUserInfo" resultType="user" parameterType="string">
+        select id,
+               username,
+               password,
+               pic,
+               role,
+               work_time as workTime,
+               certificate_pic as certificatePic,
+               email
+        from a_user
+        where email = #{value}
+    </select>
+    <insert id="attendance">
+        insert into a_attendance_record values(null,#{uid},#{time},#{status})
+    </insert>
+
+    <!-- 查询今天是否已打卡 -->
+    <select id="getRecordByToday" resultType="attendance">
+        SELECT * FROM `a_attendance_record` where (time BETWEEN CURDATE() AND CURDATE()  + INTERVAL 1 DAY) and uid = #{uid}
+    </select>
+
+    <select id="getAllRecordByUid" resultType="attendance">
+        select * from a_attendance_record where uid = #{value}
+    </select>
+    <resultMap id="userMap" type="userDTO">
+        <id column="id" property="id"></id>
+        <result column="username" property="username"></result>
+        <result column="password" property="password"></result>
+        <result column="pic" property="pic"></result>
+        <result column="role" property="role"></result>
+        <result column="work_time" property="workTime"></result>
+        <result column="certificate_pic" property="certificatePic"></result>
+        <result column="email" property="email"></result>
+        <collection property="attendanceList" select="getAllRecord" column="id"></collection>
+    </resultMap>
+    <select id="getAllUserInfo" resultMap="userMap">
+        select id,username,password,pic,role,work_time ,certificate_pic,email
+        from a_user
+        <where>
+            <if test="username != null and username != ''">
+                and username like concat('%',#{username},'%')
+            </if>
+            <if test="role != null ">
+                and role = #{role}
+            </if>
+        </where>
+
+    </select>
+    <select id="getAllRecord" resultType="attendance">
+        select * from a_attendance_record where uid =#{id}
+    </select>
+
+    <insert id="addUserInfo">
+        insert into a_user values(null,#{username},'123123',#{pic},#{role},#{workTime},#{certificatePic},#{email})
+    </insert>
+
+    <update id="updateUserInfo">
+        update a_user set username = #{username},pic = #{pic},role = #{role},work_time = #{workTime},certificate_pic = #{certificatePic},email = #{email} where id = #{id}
+    </update>
+    <delete id="deleteUserInfo">
+        delete from a_user where id = #{id}
+    </delete>
+</mapper>

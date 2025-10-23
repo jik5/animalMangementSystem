@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lcu.mapper.AnimalMapper">
+    <resultMap id="stadiumMap" type="stadiumDTO">
+        <id column="id" property="id"></id>
+        <result column="name" property="name"></result>
+        <result column="pic" property="pic"></result>
+        <result column="title" property="title"></result>
+        <result column="introduce" property="introduce"></result>
+        <result column="price" property="price"></result>
+        <collection property="stadiumItems" select="getAllStadiumItems" column="id"></collection>
+    </resultMap>
+    <select id="queryAllStadiumList" resultMap="stadiumMap">
+        select *
+        from a_stadium
+        order by price
+    </select>
+    <select id="getAllStadiumItems" resultType="stadiumItemDTO">
+        select asi.id, aa.name, aa.introduce, aa.pic, asi.stadium_id
+        from a_stadium_items asi
+                 left join a_animal aa on aa.id = asi.animal_id
+        where asi.stadium_id = #{id}
+    </select>
+    <select id="queryAllAnimalType" resultType="type">
+        select *
+        from a_type
+        order by sort asc
+    </select>
+
+    <select id="queryAllAnimalByType" resultType="animalDTO">
+        select a.id,
+               a.name,
+               gender,
+               habitat,
+               age,
+               stadium_id  as stadiumId,
+               health,
+               standard_id as standardId,
+               a.pic,
+               a.introduce,
+               type_id     as typeId,
+               s.food      as foodName,
+               h.status,
+               aas.name    as stadiumName
+        from a_animal a
+                 left join a_standard s on a.standard_id = s.id
+                 left join a_health h on a.id = h.aid
+                 left join a_stadium aas on aas.id = a.stadium_id
+        where a.type_id = #{value}
+    </select>
+
+    <insert id="addFeedBack" parameterType="feedBackDTO">
+        <selectKey resultType="Integer" order="AFTER" keyProperty="id">
+            select last_insert_id()
+        </selectKey>
+        insert into a_feedback (uid,content,publish_time) values(#{uid},#{content},now())
+    </insert>
+
+    <insert id="addPics">
+        insert into a_feedback_pics (pic,fid)values
+        <foreach collection="list" item="pic" separator=",">
+            (#{pic},#{fid})
+        </foreach>
+    </insert>
+
+    <resultMap id="feedMap" type="feedBackDTO">
+        <id column="id" property="id"></id>
+        <result column="uid" property="uid"></result>
+        <result column="content" property="content"></result>
+        <result column="publish_time" property="publishTime"></result>
+        <result column="username" property="username"></result>
+        <result column="pic" property="pic"></result>
+        <collection property="feedBackPics" select="getAllPicByFid" column="id"></collection>
+    </resultMap>
+    <select id="getAllFeedList" resultMap="feedMap">
+        select af.id, uid, content, publish_time, au.username, au.pic
+        from a_feedback af
+                 left join a_user au on au.id = af.uid
+    </select>
+    <select id="getAllPicByFid" resultType="string">
+        select pic
+        from a_feedback_pics
+        where fid = #{id}
+    </select>
+
+    <select id="getAllStadiumEcharts" resultType="stadiumEcharts">
+        SELECT count(`name`) AS `value`,
+               `NAME`
+
+        FROM a_stadium s
+                 LEFT JOIN a_stadium_items asi ON s.id = asi.stadium_id
+        GROUP BY NAME
+    </select>
+
+    <select id="getSellCountEcharts" resultType="stadiumEcharts">
+        select name, count(name) as `value`
+        from a_order o
+                 left join a_order_items aoi on aoi.oid = o.id
+        GROUP BY name
+    </select>
+
+    <select id="getAllAnimal" resultType="animalDTO">
+        select
+        aa.id,
+        aa.name,
+        gender,
+        habitat,
+        age,
+        stadium_id as stadiumId,
+        health,
+        standard_id as standardId,
+        aa.pic,
+        aa.introduce,
+        type_id as typeId,
+        s.name as stadiumName,
+        aas.food as foodName,
+        at.name as typeName
+        from a_animal aa
+        left join a_stadium s on s.id = aa.stadium_id
+        left join a_standard aas on aas.id = aa.standard_id
+        left join a_type at on at.id = aa.type_id
+        <where>
+            <if test="name != null and name != ''">
+                and aa.name like concat('%',#{name},'%')
+            </if>
+            <if test="stadiumId != null">
+                and aa.stadium_id = #{stadiumId}
+            </if>
+            <if test="typeId != null">
+                and aa.type_id = #{typeId}
+            </if>
+
+        </where>
+    </select>
+    <select id="getAllAnimalType" resultType="type">
+        select *
+        from a_type
+    </select>
+    <select id="getAllRules" resultType="standard">
+        select a_standard.id,food,active_space as activeSpace,care,aid,a_animal.name as animalName from a_standard
+        left join a_animal on a_standard.aid = a_animal.id
+        <where>
+            <if test="id != null and id != 0">
+                and aid = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="getAllAnimalByUid" resultType="feedingDTO">
+        select DISTINCT af.id, uid, aid, aa.name as animalName,aa.pic,s.name as stadiumName
+        from a_feeding af
+                 left join a_animal aa on aa.id = af.aid
+                 left join a_stadium s on s.id = aa.stadium_id
+        where uid = #{value}
+    </select>
+
+    <!-- 修改 getAllAnimalByNotUid，添加去重 -->
+    <select id="getAllAnimalByNotUid" resultType="feedingDTO">
+        select DISTINCT af.id, uid, aid, aa.name as animalName, aa.pic, s.name as stadiumName
+        from a_feeding af
+                 left join a_animal aa on aa.id = af.aid
+                 left join a_stadium s on s.id = aa.stadium_id
+        where uid != #{value}
+    </select>
+
+    <!-- 添加获取所有动物的方法 -->
+    <select id="getAllAnimals" resultType="feedingDTO">
+        select DISTINCT aa.id as aid, aa.name as animalName, aa.pic, s.name as stadiumName
+        from a_animal aa
+                 left join a_stadium s on s.id = aa.stadium_id
+    </select>
+
+    <insert id="addMyAnimals" parameterType="feedingDTO">
+        insert into a_feeding values
+        <foreach collection="aidList" separator="," item="aid">
+          (null,#{uid},#{aid})
+        </foreach>
+    </insert>
+    <delete id="delOtherAnimals" parameterType="feedingDTO">
+        delete from a_feeding where aid in
+        <foreach collection="aidList" item="aid" separator="," open="(" close=")">
+            #{aid}
+        </foreach>
+        and uid != #{uid}
+    </delete>
+    <!-- 添加根据用户ID删除动物的方法 -->
+    <delete id="deleteAnimalsByUid">
+        delete from a_feeding where uid = #{uid}
+    </delete>
+    <insert id="insertAnimal" parameterType="com.lcu.bean.Animal" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO a_animal (
+            name,
+            type_id,
+            stadium_id,
+            gender,
+            habitat,
+            age,
+            health,
+            pic,
+            introduce
+        ) VALUES (
+                     #{name},
+                     #{typeId},
+                     #{stadiumId},
+                     #{gender},
+                     #{habitat},
+                     #{age},
+                     #{health},
+                     #{pic},
+                     #{introduce}
+                 )
+    </insert>
+
+    <!-- 修改更新动物信息的方法 -->
+    <update id="updateAnimal" parameterType="com.lcu.bean.Animal">
+        UPDATE a_animal
+        <set>
+            <if test="name != null and name != ''">
+                name = #{name},
+            </if>
+            <if test="typeId != null">
+                type_id = #{typeId},
+            </if>
+            <if test="stadiumId != null">
+                stadium_id = #{stadiumId},
+            </if>
+            <if test="gender != null">
+                gender = #{gender},
+            </if>
+            <if test="habitat != null and habitat != ''">
+                habitat = #{habitat},
+            </if>
+            <if test="age != null">
+                age = #{age},
+            </if>
+            <if test="health != null">
+                health = #{health},
+            </if>
+            <if test="pic != null and pic != ''">
+                pic = #{pic}
+            </if>
+            <!-- 移除foodName相关字段 -->
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除动物 -->
+    <delete id="deleteAnimal" parameterType="java.lang.Integer">
+        DELETE FROM a_animal WHERE id = #{id}
+    </delete>
+    <insert id="insertStandard" parameterType="com.lcu.bean.Standard">
+        INSERT INTO a_standard (
+            food,
+            active_space,
+            care,
+            aid
+        ) VALUES (
+                     #{food},
+                     #{activeSpace},
+                     #{care},
+                     #{aid}
+                 )
+    </insert>
+
+    <!-- 修改饲养规范 -->
+    <update id="updateStandard" parameterType="com.lcu.bean.Standard">
+        UPDATE a_standard
+        <set>
+            <if test="food != null and food != ''">
+                food = #{food},
+            </if>
+            <if test="activeSpace != null and activeSpace != ''">
+                active_space = #{activeSpace},
+            </if>
+            <if test="care != null and care != ''">
+                care = #{care},
+            </if>
+            <if test="aid != null">
+                aid = #{aid}
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除饲养规范 -->
+    <delete id="deleteStandard" parameterType="java.lang.Integer">
+        DELETE FROM a_standard WHERE id = #{id}
+    </delete>
+    <!-- 插入场馆-动物关联 -->
+    <insert id="insertStadiumItem" parameterType="map">
+        INSERT INTO a_stadium_items (stadium_id, animal_id)
+        VALUES (#{stadiumId}, #{animalId})
+    </insert>
+
+    <!-- 根据动物ID删除场馆关联 -->
+    <delete id="deleteStadiumItemByAnimalId">
+        DELETE FROM a_stadium_items WHERE animal_id = #{animalId}
+    </delete>
+
+    <!-- 根据场馆ID获取关联的动物数量 -->
+    <select id="getAnimalCountByStadiumId" resultType="int">
+        SELECT COUNT(*) FROM a_stadium_items WHERE stadium_id = #{stadiumId}
+    </select>
+
+</mapper>

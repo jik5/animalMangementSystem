@@ -1,0 +1,46 @@
+# 通用系统文件
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.temp
+
+# 忽略所有 docx 文档文件
+*.docx
+*.doc
+*.txt
+*.zip
+*.md
+
+
+# ========== 前端项目 (animal-vue3) ==========
+animal-vue3/node_modules/
+animal-vue3/dist/
+animal-vue3/.env
+animal-vue3/.env.local
+animal-vue3/.env.*.local
+animal-vue3/npm-depm-debug.log*
+animal-vue3/yarn-debug.log*
+animal-vue3/yarn-error.log*
+animal-vue3/.vscode/
+animal-vue3/coverage/
+
+# ========== 后端项目 (spingBoot-animal) ==========
+spingBoot-animal/target/
+spingBoot-animal/build/
+spingBoot-animal/.idea/
+spingBoot-animal/*.iml
+spingBoot-animal/*.iws
+spingBoot-animal/.settings/
+spingBoot-animal/.project
+spingBoot-animal/.classpath
+spingBoot-animal/*.jar
+spingBoot-animal/*.war
+
+# 后端编译文件
+*.class
+*.ear
+
+# IDE 文件
+.vscode/
+.idea/
